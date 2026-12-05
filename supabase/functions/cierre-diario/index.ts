@@ -17,6 +17,7 @@ Deno.serve(async (req) => {
     if (config?.email_tickets && config.email_modo !== 'no') {
       const { data: ventas } = await db.from('ventas').select('*').eq('fecha', fecha).eq('anulada', false).order('creado_en');
       const { data: caja } = await db.from('cajas').select('*').eq('fecha', fecha).maybeSingle();
+      const { data: movs } = await db.from('movimientos_caja').select('*').eq('fecha', fecha).eq('borrado', false).order('creado_en');
       const { data: tickets } = await db.from('tickets').select('*').eq('fecha', fecha).is('enviado_en', null).order('creado_en');
 
       const suma = (f: (v: Record<string, unknown>) => boolean) =>
@@ -52,6 +53,8 @@ Deno.serve(async (req) => {
         </table>
         <p>Recargos cobrados: ${recargos.length} (${pesos(recargos.reduce((s, v) => s + Number(v.recargo), 0))})</p>
         <p>${cajaTxt}</p>
+        ${(movs ?? []).length ? `<h3>Plata que se sacó o se puso en la caja</h3><ul>${(movs ?? [])
+          .map((m) => `<li>${hora(m.creado_en)} · ${m.tipo === 'retiro' ? 'Se sacó' : 'Se puso'} ${pesos(m.monto)} · ${m.motivo}${m.detalle ? ` (${m.detalle})` : ''}${m.hecho_por ? ` · ${m.hecho_por}` : ''}</li>`).join('')}</ul>` : ''}
         <h3>Ventas con tarjeta y QR</h3>
         <ul>${(ventas ?? []).filter((v) => v.medio !== 'efectivo' && v.medio !== 'transferencia')
           .map((v) => `<li>${hora(v.creado_en)} · ${nombreMedio(v.medio, v.posnet)} · ${pesos(v.total)}</li>`).join('') || '<li>Ninguna</li>'}</ul>

@@ -52,6 +52,8 @@ function fila(g) {
         <span>Tarjetas ${pesos(g.tarjetas)}</span>
         <span>Recargos ${pesos(g.recargos)}</span>
         <span>Ganancia ${pesos(g.ganancia)}</span>
+        ${Number(g.retiros) ? `<span>Se sacó de caja ${pesos(g.retiros)}</span>` : ''}
+        ${Number(g.ingresos) ? `<span>Se puso en caja ${pesos(g.ingresos)}</span>` : ''}
       </div>
       ${estadoCaja}`;
   return periodo === 'dia'

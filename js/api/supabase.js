@@ -112,7 +112,7 @@ const aNumero = (campos) => (fila) => {
   return salida;
 };
 const numVenta = aNumero(['monto', 'recargo_pct', 'recargo', 'total', 'comision_pct', 'comision', 'costo']);
-const numCaja = aNumero(['apertura', 'efectivo_ventas', 'efectivo_esperado', 'efectivo_contado', 'diferencia']);
+const numCaja = aNumero(['apertura', 'efectivo_ventas', 'efectivo_esperado', 'efectivo_contado', 'diferencia', 'ingresos', 'retiros']);
 const numConfig = aNumero(['comision_mp_debito', 'comision_mp_credito', 'comision_getnet_debito', 'comision_getnet_credito', 'comision_qr']);
 const numeros = (p) => ({ ...p, costo: Number(p.costo), precio: Number(p.precio), cantidad: Number(p.cantidad) });
 
@@ -183,6 +183,33 @@ export async function cerrarCaja(contado, nota) {
 
 export async function reabrirCaja(fecha) {
   return numCaja(await r(sb.rpc('reabrir_caja', { p_fecha: fecha || null })));
+}
+
+// ---------- plata que se saca o se pone en la caja ----------
+const numMovimiento = aNumero(['monto']);
+// si todavía no se corrió 002_movimientos_caja.sql, la caja sigue andando sin esta parte
+const faltaTabla = (e) => /movimientos_caja|does not exist|Could not find the (table|function)/i.test(e?.message || '');
+
+export async function movimientosCaja(fecha) {
+  try {
+    return (await r(sb.from('movimientos_caja').select('*').eq('fecha', fecha).order('creado_en'))).map(numMovimiento);
+  } catch (e) {
+    if (faltaTabla(e)) return null;
+    throw e;
+  }
+}
+
+export async function moverCaja(tipo, monto, motivo, detalle) {
+  try {
+    return numMovimiento(await r(sb.rpc('mover_caja', { p_tipo: tipo, p_monto: monto, p_motivo: motivo, p_detalle: detalle || null })));
+  } catch (e) {
+    if (faltaTabla(e)) throw new Error('Falta activar esta función en el servidor. Avisale a Leandro.');
+    throw e;
+  }
+}
+
+export async function borrarMovimientoCaja(id) {
+  return r(sb.rpc('borrar_movimiento_caja', { p_id: id }));
 }
 
 // ---------- tickets ----------

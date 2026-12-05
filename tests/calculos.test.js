@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  calcularVenta, resumenDia, cuentaCaja, textoDiferencia, gananciaProducto, leerNumero,
+  calcularVenta, resumenDia, cuentaCaja, totalesMovimientos, textoDiferencia, gananciaProducto, leerNumero,
   fechaLocal, inicioSemana, agruparPeriodo, sumarDias,
 } from '../js/calculos.js';
 
@@ -59,6 +59,16 @@ test('cuenta de caja', () => {
   assert.equal(textoDiferencia(250), 'Sobran $ 250');
   assert.equal(textoDiferencia(0), 'Está justo');
   assert.equal(cuentaCaja(100, 0, '').diferencia, null);
+  // con plata puesta y sacada durante el día
+  assert.deepEqual(cuentaCaja(10000, 50000, 43000, 3000, 20000), { esperado: 43000, diferencia: 0 });
+});
+
+test('retiros e ingresos de caja', () => {
+  const t = totalesMovimientos([
+    { tipo: 'retiro', monto: 20000 }, { tipo: 'ingreso', monto: '3000.00' },
+    { tipo: 'retiro', monto: 999, borrado: true },
+  ]);
+  assert.deepEqual(t, { ingresos: 3000, retiros: 20000 });
 });
 
 test('ganancia por producto', () => {

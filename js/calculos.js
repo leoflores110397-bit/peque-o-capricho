@@ -107,9 +107,21 @@ export function resumenDia(ventas) {
   return r;
 }
 
+/** Suma lo que se puso y lo que se sacó de la caja (sin los borrados). */
+export function totalesMovimientos(movimientos) {
+  const t = { ingresos: 0, retiros: 0 };
+  for (const m of movimientos || []) {
+    if (m.borrado) continue;
+    if (m.tipo === 'ingreso') t.ingresos += Number(m.monto) || 0;
+    if (m.tipo === 'retiro') t.retiros += Number(m.monto) || 0;
+  }
+  return { ingresos: redondear(t.ingresos), retiros: redondear(t.retiros) };
+}
+
 /** Efectivo esperado en la caja y diferencia con lo contado. */
-export function cuentaCaja(apertura, efectivoVendido, contado) {
-  const esperado = redondear((Number(apertura) || 0) + (Number(efectivoVendido) || 0));
+export function cuentaCaja(apertura, efectivoVendido, contado, ingresos = 0, retiros = 0) {
+  const esperado = redondear((Number(apertura) || 0) + (Number(efectivoVendido) || 0)
+    + (Number(ingresos) || 0) - (Number(retiros) || 0));
   const hayContado = contado !== null && contado !== undefined && contado !== '';
   const diferencia = hayContado ? redondear(Number(contado) - esperado) : null;
   return { esperado, diferencia };
@@ -185,7 +197,7 @@ export function agruparPeriodo(filas, periodo) {
   }
   const grupos = new Map();
   const sumables = ['ventas', 'total', 'monto', 'efectivo', 'transferencia', 'qr', 'tarjetas',
-    'recargos', 'cantidad_recargos', 'comisiones', 'ganancia'];
+    'recargos', 'cantidad_recargos', 'comisiones', 'ganancia', 'ingresos', 'retiros'];
   for (const f of filas) {
     const clave = periodo === 'semana' ? inicioSemana(f.fecha) : f.fecha.slice(0, 7) + '-01';
     if (!grupos.has(clave)) {

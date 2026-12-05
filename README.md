@@ -11,7 +11,7 @@ Pensada para usarse fácil: botones grandes, palabras simples, "Vender" es lo pr
 |---|---|
 | **Vender** | Precio, producto del stock (opcional), cantidad, rubro y cómo pagó. Con débito o crédito: posnet (Mercado Pago o Getnet) y recargo %. Calcula el total a cobrar y guarda el recargo aparte. Descuenta el stock y avisa si quedan 2 o menos. |
 | **Hoy** | Total del día por medio de pago (tarjetas separadas por posnet), recargos cobrados, comisiones, neto a acreditar, ganancia, y la lista de ventas con "Anular". Con ‹ › se ven otros días. |
-| **Caja** | Apertura con el efectivo inicial, cierre con efectivo esperado, contado y diferencia ("Faltan $500"). Se puede reabrir. |
+| **Caja** | Apertura con el efectivo inicial, "Sacar plata" y "Poner plata" durante el día (pago a proveedor, retiro de la dueña, cambio), cierre con efectivo esperado, contado y diferencia ("Faltan $500"). Se puede reabrir. |
 | **Stock** | Productos con foto, cantidad, costo, precio de venta y ganancia. Buscador, filtro por rubro y "Poco stock". |
 | **Más › Tickets** | Foto del ticket del posnet, guardada en la nube y enviada por email (al momento o en un resumen a la noche). Opcional: revisión con IA del monto y el posnet. |
 | **Más › Historial** | Cierres y totales por día, semana y mes. |

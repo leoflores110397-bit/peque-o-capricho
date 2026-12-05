@@ -1,6 +1,6 @@
 // Service worker: permite instalar la app y abrirla aunque no haya internet.
 // Al cambiar cualquier archivo de la app, subir este número para que se actualice.
-const VERSION = 'pc-v7';
+const VERSION = 'pc-v8';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/config.js', 'js/calculos.js', 'js/importar.js', 'js/acceso.js', 'js/tiempo.js', 'js/estado.js', 'js/ui.js', 'js/tema.js',

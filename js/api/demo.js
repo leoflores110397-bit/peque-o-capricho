@@ -23,6 +23,7 @@ const inicial = () => ({
   ].map((p) => ({ id: crypto.randomUUID(), activo: true, foto_path: null, ...p })),
   ventas: [],
   cajas: [],
+  movimientos: [],
   tickets: [],
   archivos: {},
 });
@@ -164,7 +165,8 @@ export async function resumenPorDia(desde, hasta) {
   const fila = (fecha) => {
     if (!dias.has(fecha)) {
       dias.set(fecha, { fecha, ventas: 0, total: 0, monto: 0, efectivo: 0, transferencia: 0, qr: 0, tarjetas: 0,
-        recargos: 0, cantidad_recargos: 0, comisiones: 0, ganancia: 0, apertura: null, contado: null, diferencia: null, estado: null });
+        recargos: 0, cantidad_recargos: 0, comisiones: 0, ganancia: 0, apertura: null, contado: null, diferencia: null, estado: null,
+        ingresos: 0, retiros: 0 });
     }
     return dias.get(fecha);
   };
@@ -176,6 +178,10 @@ export async function resumenPorDia(desde, hasta) {
     f.recargos += v.recargo; if (v.recargo > 0) f.cantidad_recargos++;
     f.comisiones += v.comision;
     if (v.costo !== null) f.ganancia += v.monto - v.costo;
+  }
+  for (const m of d.movimientos || []) {
+    if (m.borrado || m.fecha < desde || m.fecha > hasta) continue;
+    fila(m.fecha)[m.tipo === 'ingreso' ? 'ingresos' : 'retiros'] += m.monto;
   }
   for (const c of d.cajas) {
     if (c.fecha < desde || c.fecha > hasta) continue;
@@ -204,9 +210,13 @@ export async function cerrarCaja(contado, nota) {
   const c = d.cajas.find((x) => x.fecha === hoy);
   if (!c) throw new Error('La caja de hoy no está abierta');
   const ef = d.ventas.filter((v) => v.fecha === hoy && v.medio === 'efectivo' && !v.anulada).reduce((s, v) => s + v.total, 0);
+  const movs = (d.movimientos || []).filter((m) => m.fecha === hoy && !m.borrado);
+  const ingresos = movs.filter((m) => m.tipo === 'ingreso').reduce((s, m) => s + m.monto, 0);
+  const retiros = movs.filter((m) => m.tipo === 'retiro').reduce((s, m) => s + m.monto, 0);
+  const esperado = redondear(c.apertura + ef + ingresos - retiros);
   Object.assign(c, {
-    estado: 'cerrada', cerrada_en: new Date().toISOString(), efectivo_ventas: ef, efectivo_esperado: redondear(c.apertura + ef),
-    efectivo_contado: redondear(contado), diferencia: redondear(contado - (c.apertura + ef)), nota: nota || null,
+    estado: 'cerrada', cerrada_en: new Date().toISOString(), efectivo_ventas: ef, ingresos, retiros, efectivo_esperado: esperado,
+    efectivo_contado: redondear(contado), diferencia: redondear(contado - esperado), nota: nota || null,
   });
   guardar();
   return copia(c);
@@ -217,6 +227,33 @@ export async function reabrirCaja(fecha) {
   Object.assign(c, { estado: 'abierta', cerrada_en: null, efectivo_contado: null, diferencia: null });
   guardar();
   return copia(c);
+}
+
+// ---------- plata que se saca o se pone en la caja ----------
+export async function movimientosCaja(fecha) {
+  return copia((cargar().movimientos || []).filter((m) => m.fecha === fecha));
+}
+export async function moverCaja(tipo, monto, motivo, detalle) {
+  await esperar();
+  const d = cargar();
+  d.movimientos = d.movimientos || [];
+  const c = d.cajas.find((x) => x.fecha === fechaLocal());
+  if (!c) throw new Error('Primero abrí la caja de hoy');
+  if (c.estado === 'cerrada') throw new Error('La caja de hoy ya está cerrada. Reabrila primero.');
+  if (!(monto > 0)) throw new Error('Falta el monto');
+  const m = { id: crypto.randomUUID(), fecha: c.fecha, creado_en: new Date().toISOString(), tipo, monto: redondear(monto),
+    motivo: motivo || 'Otro', detalle: detalle || null, hecho_por: (await perfil())?.nombre, borrado: false };
+  d.movimientos.push(m);
+  guardar();
+  return copia(m);
+}
+export async function borrarMovimientoCaja(id) {
+  const d = cargar();
+  const m = (d.movimientos || []).find((x) => x.id === id);
+  if (d.cajas.find((c) => c.fecha === m.fecha)?.estado === 'cerrada') throw new Error('La caja de ese día ya está cerrada. Reabrila para borrar.');
+  m.borrado = true;
+  guardar();
+  return copia(m);
 }
 
 // ---------- tickets ----------

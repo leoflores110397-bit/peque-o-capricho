@@ -437,6 +437,14 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; display: flex; flex-d
 .dif-falta { background: var(--rojo-fondo); color: var(--rojo); }
 .dif { display: inline-block; margin-top: 6px; font-weight: 800; padding: 2px 10px; border-radius: 99px; }
 
+.botones-caja { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.botones-caja .btn-grande { font-size: 1.05rem; padding: 10px; }
+.lista-movimientos { display: flex; flex-direction: column; gap: 8px; }
+.movimiento { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+.movimiento:last-child { border-bottom: 0; }
+.mov-retiro { color: var(--rojo); }
+.mov-ingreso { color: var(--verde); }
+
 /* ---------- Historial ---------- */
 .pestanas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--superficie-2); padding: 4px; border-radius: 99px; }
 .pestana { min-height: 48px; border: 0; border-radius: 99px; background: transparent; font-weight: 800; color: var(--texto-suave); }
