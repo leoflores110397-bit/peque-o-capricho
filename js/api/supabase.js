@@ -1,7 +1,17 @@
 // Conexión real con Supabase (base de datos, login y archivos en la nube).
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+// La librería de Supabase viene incluida en la app (js/vendor), así no depende de un servidor externo.
+await new Promise((ok, mal) => {
+  if (window.supabase) return ok();
+  const s = document.createElement('script');
+  s.src = new URL('../vendor/supabase.js', import.meta.url).href;
+  s.onload = ok;
+  s.onerror = () => mal(new Error('No se pudo cargar la app. Probá de nuevo.'));
+  document.head.append(s);
+});
+const { createClient } = window.supabase;
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 import { correoDeAcceso, normalizarDni } from '../acceso.js';
+import { conTiempo } from '../tiempo.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'pc-sesion' },
@@ -13,6 +23,7 @@ function error(e) {
   const msg = e.message || String(e);
   if (/Invalid login credentials/i.test(msg)) throw new Error('Correo o clave incorrectos');
   if (/rate limit|too many/i.test(msg)) throw new Error('Demasiados intentos. Esperá unos minutos y probá de nuevo.');
+  if (e.sinInternet) throw e;
   if (/Failed to fetch|NetworkError|network/i.test(msg)) {
     const err = new Error('No hay internet');
     err.sinInternet = true;
@@ -22,10 +33,10 @@ function error(e) {
   throw new Error(msg);
 }
 
-const r = async (promesa) => {
+const r = async (promesa, ms = 15000) => {
   let res;
   try {
-    res = await promesa;
+    res = await conTiempo(promesa, ms);
   } catch (e) {
     error(e);
   }
@@ -47,7 +58,7 @@ export const modo = 'nube';
 
 // ---------- sesión ----------
 export async function sesion() {
-  const { data } = await sb.auth.getSession();
+  const { data } = await conTiempo(sb.auth.getSession(), 6000);
   return data.session ? { email: data.session.user.email, id: data.session.user.id } : null;
 }
 
@@ -113,7 +124,7 @@ export async function guardarProducto(p, foto) {
   };
   if (foto) {
     const ruta = `productos/${crypto.randomUUID()}.jpg`;
-    await r(sb.storage.from('fotos').upload(ruta, foto, { contentType: 'image/jpeg' }));
+    await r(sb.storage.from('fotos').upload(ruta, foto, { contentType: 'image/jpeg' }), 60000);
     datos.foto_path = ruta;
   }
   if (p.id) {
@@ -138,7 +149,8 @@ export function urlFoto(ruta) {
 
 // ---------- ventas ----------
 export async function registrarVenta(v) {
-  return r(sb.rpc('registrar_venta', { p: v }));
+  // si tarda, la venta queda guardada en el aparato y se sube después (sin duplicarse)
+  return r(sb.rpc('registrar_venta', { p: v }), 10000);
 }
 
 export async function anularVenta(id) {
@@ -173,7 +185,7 @@ export async function reabrirCaja(fecha) {
 // ---------- tickets ----------
 export async function subirTicket(foto, ventaId) {
   const ruta = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`;
-  await r(sb.storage.from('tickets').upload(ruta, foto, { contentType: 'image/jpeg' }));
+  await r(sb.storage.from('tickets').upload(ruta, foto, { contentType: 'image/jpeg' }), 60000);
   return r(sb.from('tickets').insert({ foto_path: ruta, venta_id: ventaId || null }).select().single());
 }
 

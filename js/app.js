@@ -4,6 +4,7 @@ import { estado, puedeVender, cargarConfig, cargarProductos, subirPendientes, pe
 import { esc, $, $$, aviso, avisoError, ocupado } from './ui.js';
 import { aplicarTema } from './tema.js';
 import { dniValido, normalizarCorreo } from './acceso.js';
+import { conTiempo } from './tiempo.js';
 import * as vender from './views/vender.js';
 import * as hoy from './views/hoy.js';
 import * as caja from './views/caja.js';
@@ -36,19 +37,31 @@ const MENU = [
 
 const app = $('#app');
 
+const perfilGuardado = () => {
+  try { return JSON.parse(localStorage.getItem('pc-perfil') || 'null'); } catch { return null; }
+};
+
 async function iniciar() {
+  let sinServidor = false;
   try {
-    const s = await api.sesion();
+    const s = await conTiempo(api.sesion(), 6000);
     if (!s) return mostrarLogin();
-    estado.perfil = await api.perfil();
+    estado.perfil = await conTiempo(api.perfil(), 6000);
     if (!estado.perfil) return mostrarLogin();
   } catch (e) {
-    // sin internet: seguimos con lo último que sabíamos del usuario
-    estado.perfil = JSON.parse(localStorage.getItem('pc-perfil') || 'null');
+    // sin conexión con el servidor: seguimos con lo último que sabíamos del usuario
+    sinServidor = true;
+    estado.perfil = perfilGuardado();
     if (!estado.perfil) return mostrarLogin(e.message);
   }
-  localStorage.setItem('pc-perfil', JSON.stringify(estado.perfil));
-  await Promise.all([cargarConfig().catch(() => null), cargarProductos().catch(() => null)]);
+  try { localStorage.setItem('pc-perfil', JSON.stringify(estado.perfil)); } catch { /* sin lugar */ }
+  await Promise.all([
+    conTiempo(cargarConfig(), sinServidor ? 1500 : 6000).catch(() => null),
+    conTiempo(cargarProductos(), sinServidor ? 1500 : 6000).catch(() => null),
+  ]);
+  // si no se pudo traer de la nube, usar lo último guardado en el aparato
+  if (!estado.config) { try { estado.config = JSON.parse(localStorage.getItem('pc-config') || 'null'); } catch { /* nada */ } }
+  if (!estado.productos.length) { try { estado.productos = JSON.parse(localStorage.getItem('pc-productos') || '[]'); } catch { /* nada */ } }
   if (!estado.config) estado.config = {};
   armarPantalla();
   api.alCambiarSesion(() => { localStorage.removeItem('pc-perfil'); location.reload(); });
@@ -84,7 +97,7 @@ function mostrarLogin(mensaje = '') {
     if (!dniValido(clave)) { $('#error-login').textContent = 'Escribí tu DNI completo, sin puntos'; return; }
     ocupado($('button[type=submit]', form), async () => {
       try {
-        await api.entrar(email, clave);
+        await conTiempo(api.entrar(email, clave), 15000);
         localStorage.setItem('pc-email', email);
         location.hash = '';
         await iniciar();

@@ -29,5 +29,17 @@
     <div class="arranque"><img src="icons/logo-192.png" alt="Pequeño Capricho" width="160" height="160"></div>
   </div>
   <noscript>Esta app necesita JavaScript activado.</noscript>
+  <script>
+    // Si la app no termina de arrancar (sin conexión, servidor dormido, etc.), avisar en vez de quedar en el logo.
+    setTimeout(function () {
+      var arranque = document.querySelector('#app .arranque');
+      if (!arranque) return;
+      arranque.innerHTML = '<div style="text-align:center;padding:24px;max-width:360px">' +
+        '<img src="icons/logo-192.png" alt="Pequeño Capricho" width="120" height="120">' +
+        '<p style="font-weight:800;font-size:1.2rem">La app está tardando en abrir</p>' +
+        '<p>Revisá que haya internet. Si sigue igual, puede que el servidor esté en pausa: avisale a Leandro.</p>' +
+        '<button type="button" class="btn btn-grande btn-principal" onclick="location.reload()">Probar de nuevo</button></div>';
+    }, 20000);
+  </script>
 </body>
 </html>

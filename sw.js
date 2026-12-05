@@ -1,10 +1,10 @@
 // Service worker: permite instalar la app y abrirla aunque no haya internet.
 // Al cambiar cualquier archivo de la app, subir este número para que se actualice.
-const VERSION = 'pc-v5';
+const VERSION = 'pc-v6';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/config.js', 'js/calculos.js', 'js/importar.js', 'js/acceso.js', 'js/estado.js', 'js/ui.js', 'js/tema.js',
-  'js/api/index.js', 'js/api/demo.js', 'js/api/supabase.js',
+  'js/app.js', 'js/config.js', 'js/calculos.js', 'js/importar.js', 'js/acceso.js', 'js/tiempo.js', 'js/estado.js', 'js/ui.js', 'js/tema.js',
+  'js/api/index.js', 'js/api/demo.js', 'js/api/supabase.js', 'js/vendor/supabase.js',
   'js/views/vender.js', 'js/views/hoy.js', 'js/views/caja.js', 'js/views/stock.js',
   'js/views/tickets.js', 'js/views/historial.js', 'js/views/mas.js',
   'icons/logo-96.png', 'icons/logo-192.png', 'icons/logo-512.png', 'icons/favicon.png',

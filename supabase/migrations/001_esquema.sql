@@ -595,3 +595,6 @@ begin
 end $$;
 grant execute on function public.importar_prototipo(jsonb) to authenticated;
 revoke execute on function public.importar_prototipo(jsonb) from anon;
+create or replace function public.ping()
+returns text language sql stable as $$ select 'ok'::text $$;
+grant execute on function public.ping() to anon, authenticated;

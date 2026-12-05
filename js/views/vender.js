@@ -3,6 +3,7 @@ import { estado, guardarVenta, rubros, avisoStock } from '../estado.js';
 import { MEDIOS, POSNETS, ES_TARJETA, calcularVenta, pesos, leerNumero, fechaLocal } from '../calculos.js';
 import { esc, $, $$, aviso, avisoError, alerta, hoja, ocupado, campoPesos, iconoVacio } from '../ui.js';
 import { sacarFotoTicket } from './tickets.js';
+import { conTiempo } from '../tiempo.js';
 
 const RECARGOS_RAPIDOS = [0, 10, 15, 20, 25];
 // Como en el prototipo: arranca en Efectivo y recuerda el último posnet y recargo usados.
@@ -15,7 +16,8 @@ const nuevaVenta = () => ({
 let f = nuevaVenta();
 
 export async function render(raiz) {
-  const cajaHoy = await api.caja(fechaLocal()).catch(() => undefined);
+  // solo para el aviso de "caja sin abrir": si tarda, no frena la pantalla
+  const cajaHoy = await conTiempo(api.caja(fechaLocal()), 3000).catch(() => undefined);
   raiz.innerHTML = `
     ${cajaHoy === null ? `<a class="franja-aviso" href="#caja">La caja de hoy no está abierta · <u>Abrir caja</u></a>` : ''}
     <form id="form-venta" class="tarjeta form-venta" autocomplete="off" novalidate>
@@ -176,7 +178,7 @@ export async function render(raiz) {
           const items = estado.productos.filter((p) => normalizar(p.nombre).includes(q));
           const texto = buscar.value.trim();
           const exacto = items.some((p) => normalizar(p.nombre) === q);
-          // opción de escribirlo a mano, para lo que todavía no está cargado en el stock
+          // opción de escribirlo a mano (al final, para no tocarla sin querer en vez de un producto del stock)
           const libre = texto && !exacto
             ? `<li><button type="button" class="item-producto item-libre" data-libre="1">
                  <span class="mini-foto sin-foto" aria-hidden="true">✏️</span>
@@ -184,7 +186,7 @@ export async function render(raiz) {
                    <small>Sin elegir del stock (no descuenta stock)</small></span>
                </button></li>`
             : '';
-          lista.innerHTML = libre + (items.length
+          lista.innerHTML = (items.length
             ? items.map((p) => `
                 <li><button type="button" class="item-producto" data-id="${p.id}">
                   ${miniFoto(p)}
@@ -194,7 +196,7 @@ export async function render(raiz) {
                 </button></li>`).join('')
             : texto ? '' : `<li>${iconoVacio(estado.productos.length
               ? 'Escribí para buscar en el stock'
-              : 'Todavía no hay productos en Stock. Escribí arriba qué vendiste.', '✏️')}</li>`);
+              : 'Todavía no hay productos en Stock. Escribí arriba qué vendiste.', '✏️')}</li>`) + libre;
         };
         const usarLibre = () => {
           const texto = buscar.value.trim();
