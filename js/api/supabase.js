@@ -25,7 +25,10 @@ function error(e) {
   if (/rate limit|too many/i.test(msg)) throw new Error('Demasiados intentos. Esperá unos minutos y probá de nuevo.');
   if (e.sinInternet) throw e;
   if (/Failed to fetch|NetworkError|network/i.test(msg)) {
-    const err = new Error('No hay internet');
+    // si el aparato tiene internet, el problema es el servidor (por ejemplo, Supabase en pausa)
+    const err = new Error(navigator.onLine === false
+      ? 'No hay internet'
+      : 'No se pudo conectar con el servidor de la app. Si hay internet, avisale a Leandro.');
     err.sinInternet = true;
     throw err;
   }
