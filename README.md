@@ -38,7 +38,7 @@ Se entra con cualquier correo y cualquier DNI. Si el correo empieza con `ayudant
 
 ### 2.1 Crear el proyecto
 1. Crear una cuenta en <https://supabase.com> y un proyecto nuevo (región **South America (São Paulo)**). El plan gratis alcanza.
-2. En **SQL Editor › New query**, pegar todo `supabase/migrations/001_esquema.sql` y tocar **Run**.
+2. En **SQL Editor › New query**, pegar todo `supabase/migrations/001_esquema.sql` y tocar **Run**. Después, igual con `supabase/migrations/002_movimientos_caja.sql` (sacar y poner plata en la caja) y `supabase/mantener-activo.sql` (para que el proyecto no se pause).
 
 ### 2.2 Accesos: correo del local + DNI
 Para entrar se pone el **correo del local** (queda guardado en el aparato) y el **DNI de la persona** (sin puntos) como clave. Así la app sabe quién la está usando y cada venta queda anotada con quién la hizo ("vendió Lucía").
